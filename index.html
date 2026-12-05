@@ -1,0 +1,223 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090909">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="王者助手">
+<link rel="manifest" href="./manifest.json">
+<title>王者助手</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090909;color:white;
+ font-family:-apple-system,BlinkMacSystemFont,sans-serif
+}
+header{text-align:center;padding:30px 15px 22px}
+h1{color:#e6bd65;font-size:32px;margin:5px}
+.sub{color:#8b754a;letter-spacing:4px;font-size:10px}
+nav{display:flex;justify-content:space-around;border-bottom:1px solid #4a3920}
+nav button{background:none;color:#999;border:0;padding:15px 8px;font-size:14px}
+nav button.active{color:#e6bd65;border-bottom:2px solid #e6bd65}
+main{padding:16px;max-width:600px;margin:auto}
+.card{background:#17150f;border:1px solid #69512a;border-radius:15px;padding:18px;margin-bottom:15px}
+h2{color:#e6bd65;font-size:19px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.time{font-size:25px;color:white;font-weight:bold;font-variant-numeric:tabular-nums}
+button.action{background:#d6ad59;border:0;border-radius:9px;padding:10px 17px;color:#17120a;font-weight:bold}
+button.reset{background:#393124;color:#e6bd65}
+button:active{opacity:.7}
+.small{font-size:12px;color:#999}
+input{background:#252117;color:white;border:1px solid #806333;border-radius:8px;padding:10px;width:100%;margin:8px 0}
+footer{text-align:center;color:#66583c;padding:25px;font-size:11px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<h1>♛ 王者助手</h1>
+<div class="sub">专注每一场对局</div>
+</header>
+
+<nav>
+<button class="active" onclick="page('home',this)">首页</button>
+<button onclick="page('timer',this)">技能计时</button>
+<button onclick="page('record',this)">对局记录</button>
+</nav>
+
+<main>
+<section id="home">
+<div class="card">
+<h2>♛ 战场辅助控制台</h2>
+<p>欢迎使用王者助手</p>
+<p class="small">记录 · 分析 · 提升</p>
+</div>
+<div class="card">
+<h2>今日辅助</h2>
+<p>技能计时：随时启动</p>
+<p>对局记录：本地保存</p>
+<button class="action" onclick="page('timer',document.querySelectorAll('nav button')[1])">开始使用</button>
+</div>
+</section>
+
+<section id="timer" hidden>
+<h2>技能冷却管理</h2>
+<div id="skills"></div>
+<div class="card">
+<h2>自定义计时</h2>
+<input id="customName" placeholder="输入技能名称">
+<input id="customTime" type="number" min="1" max="3600" placeholder="冷却秒数">
+<button class="action" onclick="addCustom()">添加技能</button>
+</div>
+</section>
+
+<section id="record" hidden>
+<h2>对局记录</h2>
+<div class="card">
+<input id="recordText" placeholder="例如：敌方中路闪现已使用">
+<button class="action" onclick="addRecord()">保存记录</button>
+</div>
+<div id="records"></div>
+</section>
+</main>
+
+<footer>王者助手 · 独立辅助工具 · 版本 1.0.0</footer>
+
+<script>
+const defaults=[
+{name:'闪现',duration:120},
+{name:'惩戒',duration:30},
+{name:'治疗',duration:120},
+{name:'疾跑',duration:100},
+{name:'弱化',duration:90}
+];
+
+let skills;
+let records;
+
+try{
+ skills=JSON.parse(localStorage.getItem('skills'))||null;
+ records=JSON.parse(localStorage.getItem('records'))||[];
+}catch(e){
+ skills=null;records=[];
+}
+
+if(!Array.isArray(skills)||!skills.length){
+ skills=defaults.map(x=>({...x,end:0}));
+}
+
+function save(){
+ try{
+ localStorage.setItem('skills',JSON.stringify(skills));
+ localStorage.setItem('records',JSON.stringify(records));
+ }catch(e){}
+}
+
+function remaining(s){
+ return Math.max(0,Math.ceil((s.end-Date.now())/1000));
+}
+
+function fmt(n){
+ return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+}
+
+function render(){
+ document.getElementById('skills').innerHTML=skills.map((s,i)=>{
+ let left=remaining(s);
+ return `<div class="card">
+ <div class="item">
+ <b style="color:#e6bd65">${escapeHTML(s.name)}</b>
+ <span class="time">${fmt(left)}</span>
+ </div>
+ <p class="small">冷却时间：${s.duration} 秒</p>
+ <div class="item">
+ <button class="action" onclick="toggle(${i})">开始计时</button>
+ <button class="action reset" onclick="reset(${i})">重置</button>
+ </div></div>`;
+ }).join('');
+}
+
+function toggle(i){
+ skills[i].end=Date.now()+skills[i].duration*1000;
+ save();render();
+}
+
+function reset(i){
+ skills[i].end=0;
+ save();render();
+}
+
+function addCustom(){
+ let name=document.getElementById('customName').value.trim();
+ let duration=Number(document.getElementById('customTime').value);
+
+ if(!name||!Number.isInteger(duration)||duration<1||duration>3600){
+ alert('请输入技能名称和1至3600秒的冷却时间');
+ return;
+ }
+
+ skills.push({name,duration,end:0});
+ save();render();
+
+ document.getElementById('customName').value='';
+ document.getElementById('customTime').value='';
+}
+
+function addRecord(){
+ let value=document.getElementById('recordText').value.trim();
+ if(!value)return;
+
+ records.unshift({
+ text:value,
+ time:new Date().toLocaleString()
+ });
+
+ save();showRecords();
+ document.getElementById('recordText').value='';
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+function showRecords(){
+ document.getElementById('records').innerHTML=records.map((r,i)=>
+ `<div class="card">
+ <b>${escapeHTML(r.text)}</b>
+ <p class="small">${escapeHTML(r.time)}</p>
+ <button class="action reset" onclick="delRecord(${i})">删除记录</button>
+ </div>`
+ ).join('');
+}
+
+function delRecord(i){
+ records.splice(i,1);
+ save();showRecords();
+}
+
+function page(id,button){
+ ['home','timer','record'].forEach(x=>{
+ document.getElementById(x).hidden=x!==id;
+ });
+ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+ button.classList.add('active');
+}
+
+setInterval(()=>{
+ if(!document.getElementById('timer').hidden)render();
+},1000);
+
+render();
+showRecords();
+
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
