@@ -1,0 +1,11 @@
+
+{
+  "name": "王者助手",
+  "short_name": "王者助手",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090909",
+  "theme_color": "#090909",
+  "icons": []
+}
